@@ -12,7 +12,7 @@ jobs:
       - name: Extract source
         run: |
           mkdir -p /tmp/app
-          base64 -d src.b64 | tar xz -C /tmp/app
+          base64 -d src2.b64 | tar xz -C /tmp/app
           ls -la /tmp/app
       - uses: actions/setup-java@v4
         with:
@@ -28,6 +28,9 @@ jobs:
           python3 tool/patch_manifest.py
       - working-directory: /tmp/app
         run: flutter pub get
+      - name: Widget tests (full flow)
+        working-directory: /tmp/app
+        run: flutter test
       - working-directory: /tmp/app
         run: flutter build apk --release --target-platform android-arm64
       - uses: actions/upload-artifact@v4
