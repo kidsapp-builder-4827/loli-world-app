@@ -29,7 +29,7 @@ jobs:
       - working-directory: /tmp/app
         run: flutter pub get
       - working-directory: /tmp/app
-        run: flutter build apk --release
+        run: flutter build apk --release --target-platform android-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: loli-world-apk
