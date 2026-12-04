@@ -1,0 +1,33 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source
+        run: |
+          mkdir -p /tmp/app && tar xzf src.tgz -C /tmp/app
+          ls -la /tmp/app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Android project
+        working-directory: /tmp/app
+        run: |
+          flutter create --org com.loliworld --project-name loli_world --platforms android .
+          python3 tool/patch_manifest.py
+      - working-directory: /tmp/app
+        run: flutter pub get
+      - working-directory: /tmp/app
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loli-world-apk
+          path: /tmp/app/build/app/outputs/flutter-apk/app-release.apk
