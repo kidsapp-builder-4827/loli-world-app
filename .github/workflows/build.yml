@@ -26,6 +26,14 @@ jobs:
         run: |
           flutter create --org com.loliworld --project-name loli_world --platforms android .
           python3 tool/patch_manifest.py
+      - name: Fixed signing key and version code
+        working-directory: /tmp/app
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          echo "$KS_B64" | base64 -d > /tmp/loli.jks
+          KS_PATH=/tmp/loli.jks python3 tool/patch_signing.py
           rm -f test/widget_test.dart
       - working-directory: /tmp/app
         run: flutter pub get
@@ -33,7 +41,14 @@ jobs:
         working-directory: /tmp/app
         run: flutter test
       - working-directory: /tmp/app
+        env:
+          KS_PATH: /tmp/loli.jks
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: flutter build apk --release --target-platform android-arm64
+      - name: Print signing certificate
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          $AS verify --print-certs /tmp/app/build/app/outputs/flutter-apk/app-release.apk | head -5
       - uses: actions/upload-artifact@v4
         with:
           name: loli-world-apk
