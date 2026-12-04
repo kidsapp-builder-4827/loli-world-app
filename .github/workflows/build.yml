@@ -26,6 +26,7 @@ jobs:
         run: |
           flutter create --org com.loliworld --project-name loli_world --platforms android .
           python3 tool/patch_manifest.py
+          rm -f test/widget_test.dart
       - working-directory: /tmp/app
         run: flutter pub get
       - name: Widget tests (full flow)
