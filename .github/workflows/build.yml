@@ -44,7 +44,7 @@ jobs:
         env:
           KS_PATH: /tmp/loli.jks
           KS_PASS: ${{ secrets.KS_PASS }}
-        run: flutter build apk --release --target-platform android-arm64
+        run: flutter build apk --release --target-platform android-arm,android-arm64
       - name: Print signing certificate
         run: |
           AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
