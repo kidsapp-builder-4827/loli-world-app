@@ -54,6 +54,7 @@ jobs:
           name: loli-world-apk
           path: /tmp/app/build/app/outputs/flutter-apk/app-release.apk
       - name: Commit APK
+        if: contains(github.event.head_commit.message, '[publish]')
         run: |
           mkdir -p out
           cp /tmp/app/build/app/outputs/flutter-apk/app-release.apk out/app-release.apk
