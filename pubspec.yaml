@@ -1,0 +1,28 @@
+name: loli_world
+description: عالم لولي - Loli World, Arabic learning app for kids 3-8.
+publish_to: 'none'
+version: 0.1.0+1
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_tts: ^4.0.2
+  shared_preferences: ^2.2.0
+  audioplayers: ^6.0.0
+  crypto: ^3.0.3
+  http: ^1.2.0
+  path_provider: ^2.1.0
+  share_plus: ^10.1.4
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sfx/
+    - assets/banks/
+    - assets/quran.json
+    - assets/season.json
