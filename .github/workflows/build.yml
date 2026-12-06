@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -77,3 +78,10 @@ jobs:
           else
             gh release create "v$V" /tmp/rel/loli-world.apk --title "عالم لولي $V" --notes "عالم لولي النسخة $V" --target main
           fi
+      - name: Enable GitHub Pages (docs folder)
+        if: contains(github.event.head_commit.message, '[publish]')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages" -f 'source[branch]=main' -f 'source[path]=/docs' || echo "pages enable not permitted"
