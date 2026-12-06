@@ -1,0 +1,52 @@
+#!/bin/bash
+# Emulator gate: several clean launches, an upgrade over existing child data, then a gameplay stress run.
+PKG=com.loliworld.loli_world
+fail=0
+crashed() { adb logcat -d | grep -E "Process: $PKG|Cmdline: $PKG" | head -3; }
+adb install -r /tmp/smoke.apk || exit 1
+adb shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null
+
+echo "== 1. five clean launches"
+for i in 1 2 3 4 5; do
+  adb shell am force-stop $PKG
+  adb logcat -c
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 14
+  if adb shell pidof $PKG >/dev/null; then echo "LAUNCH $i alive"; else echo "LAUNCH $i DEAD"; fail=1; fi
+  if [ -n "$(crashed)" ]; then echo "LAUNCH $i crash in log:"; adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" -A12 | head -40; fail=1; fi
+done
+
+echo "== 2. upgrade over existing child data (old schema, old bank epoch)"
+adb shell am force-stop $PKG
+adb shell pm clear $PKG >/dev/null
+python3 ci/seed.py > /tmp/seed.xml
+adb push /tmp/seed.xml /data/local/tmp/seed.xml >/dev/null
+adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/seed.xml shared_prefs/FlutterSharedPreferences.xml'" || { echo "SEED FAILED"; fail=1; }
+adb logcat -c
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 14
+if adb shell pidof $PKG >/dev/null; then echo "UPGRADE launch alive"; else echo "UPGRADE launch DEAD"; fail=1; fi
+adb exec-out screencap -p > /tmp/upgrade.png
+
+echo "== 3. gameplay stress (random taps, 1500 events)"
+adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-nav 0 --pct-majornav 0 --pct-appswitch 0 --pct-anyevent 0 -s 11 1500 > /tmp/monkey.txt 2>&1
+tail -4 /tmp/monkey.txt
+grep -q 'CRASH\|ANR' /tmp/monkey.txt && { echo "MONKEY CRASH"; grep -n 'CRASH' -A8 /tmp/monkey.txt | head -30; fail=1; }
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 8
+if adb shell pidof $PKG >/dev/null; then echo "AFTER-GAMEPLAY alive"; else echo "AFTER-GAMEPLAY DEAD"; fail=1; fi
+adb exec-out screencap -p > /tmp/after.png
+if [ -n "$(crashed)" ]; then adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" -A12 | head -40; fail=1; fi
+
+echo "== 4. child data kept"
+adb shell am force-stop $PKG
+sleep 2
+P=$(adb shell run-as $PKG cat shared_prefs/FlutterSharedPreferences.xml)
+echo "$P" | grep -q 'cSEED' && echo "child id kept" || { echo "CHILD LOST"; fail=1; }
+echo "$P" | grep -q 'سلمى' && echo "child name kept" || { echo "NAME LOST"; fail=1; }
+pts=$(echo "$P" | grep -o 'points&quot;:[0-9]*' | head -1 | grep -o '[0-9]*$')
+echo "points now: $pts (seed 321)"
+[ -n "$pts" ] && [ "$pts" -ge 321 ] || { echo "POINTS LOST"; fail=1; }
+cp /tmp/upgrade.png /tmp/after.png /tmp/monkey.txt . 2>/dev/null
+if [ $fail -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
+exit $fail
