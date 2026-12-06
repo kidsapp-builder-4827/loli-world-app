@@ -17,6 +17,18 @@ for i in 1 2 3 4 5; do
   if [ -n "$(crashed)" ]; then echo "LAUNCH $i crash in log:"; adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" -A12 | head -40; fail=1; fi
 done
 
+echo "== 1b. screenshot tour (first run: intro, age picker, gender, home)"
+adb shell am force-stop $PKG
+adb shell pm clear $PKG >/dev/null
+SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SZ%x*}; H=${SZ#*x}
+X1=$((W*3/4)); X2=$((W/4)); Y=$((H*42/100))
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 1; adb exec-out screencap -p > /tmp/s1_intro.png
+sleep 7; adb exec-out screencap -p > /tmp/s2_age.png
+adb shell input tap $X1 $Y; sleep 2; adb exec-out screencap -p > /tmp/s3_gender.png
+adb shell input tap $X2 $Y; sleep 5; adb exec-out screencap -p > /tmp/s4_home_girl.png
+if adb shell pidof $PKG >/dev/null; then echo "TOUR alive"; else echo "TOUR DEAD"; fail=1; fi
+
 echo "== 2. upgrade over existing child data (old schema, old bank epoch)"
 adb shell am force-stop $PKG
 adb shell pm clear $PKG >/dev/null
@@ -52,6 +64,6 @@ echo "$P" | grep -q 'سلمى' && echo "child name kept" || { echo "NAME LOST"; 
 pts=$(echo "$P" | grep -o 'points&quot;:[0-9]*' | head -1 | grep -o '[0-9]*$')
 echo "points now: $pts (seed 321)"
 [ -n "$pts" ] && [ "$pts" -ge 321 ] || { echo "POINTS LOST"; fail=1; }
-cp /tmp/upgrade.png /tmp/after.png /tmp/monkey.txt . 2>/dev/null
+cp /tmp/s1_intro.png /tmp/s2_age.png /tmp/s3_gender.png /tmp/s4_home_girl.png /tmp/upgrade.png /tmp/after.png /tmp/monkey.txt . 2>/dev/null
 if [ $fail -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit $fail

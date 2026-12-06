@@ -81,6 +81,10 @@ jobs:
         with:
           name: smoke-evidence
           path: |
+            s1_intro.png
+            s2_age.png
+            s3_gender.png
+            s4_home_girl.png
             upgrade.png
             after.png
             monkey.txt
