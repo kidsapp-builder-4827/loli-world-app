@@ -30,6 +30,20 @@ adb shell input tap $X1 $Y; sleep 3; adb exec-out screencap -p > /tmp/s3_gender.
 adb shell input tap $X2 $Y; sleep 6; adb exec-out screencap -p > /tmp/s4_home_girl.png
 if adb shell pidof $PKG >/dev/null; then echo "TOUR alive"; else echo "TOUR DEAD"; fail=1; adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal|AndroidRuntime|flutter" | head -30; fi
 
+echo "== 1c. game screens tour (new batch)"
+APPUID1=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
+for g in g_shapes g_pattern g_maze g_feed g_size; do
+  adb shell am force-stop $PKG
+  adb shell mkdir -p /data/data/$PKG/files
+  adb shell "echo $g > /data/data/$PKG/files/tour_game"
+  adb shell chown -R $APPUID1:$APPUID1 /data/data/$PKG/files
+  adb logcat -c
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 14; adb exec-out screencap -p > /tmp/game_$g.png
+  if [ "$g" = g_maze ]; then adb shell input swipe $((W/8)) $((H/3)) $((W*7/8)) $((H/3)) 300; sleep 1; adb exec-out screencap -p > /tmp/game_${g}_2.png; fi
+  if adb shell pidof $PKG >/dev/null; then echo "GAME $g alive"; else echo "GAME $g DEAD"; fail=1; adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal" -A12 | head -30; fi
+done
+
 echo "== 2. upgrade over existing child data (old schema, old bank epoch)"
 adb shell am force-stop $PKG
 adb shell pm clear $PKG >/dev/null
@@ -66,5 +80,6 @@ pts=$(echo "$P" | grep -o 'points&quot;:[0-9]*' | head -1 | grep -o '[0-9]*$')
 echo "points now: $pts (seed 321)"
 [ -n "$pts" ] && [ "$pts" -ge 321 ] || { echo "POINTS LOST"; fail=1; }
 cp /tmp/s1_intro.png /tmp/s2_age.png /tmp/s3_gender.png /tmp/s4_home_girl.png /tmp/upgrade.png /tmp/after.png /tmp/monkey.txt . 2>/dev/null
+cp /tmp/game_*.png . 2>/dev/null
 if [ $fail -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit $fail

@@ -87,6 +87,7 @@ jobs:
             s4_home_girl.png
             upgrade.png
             after.png
+            game_*.png
             monkey.txt
       - name: Commit APK
         if: contains(github.event.head_commit.message, '[publish]')
