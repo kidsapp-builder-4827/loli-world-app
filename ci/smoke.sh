@@ -22,21 +22,22 @@ adb shell am force-stop $PKG
 adb shell pm clear $PKG >/dev/null
 SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SZ%x*}; H=${SZ#*x}
 X1=$((W*3/4)); X2=$((W/4)); Y=$((H*42/100))
+adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 1; adb exec-out screencap -p > /tmp/s1_intro.png
-sleep 7; adb exec-out screencap -p > /tmp/s2_age.png
-adb shell input tap $X1 $Y; sleep 2; adb exec-out screencap -p > /tmp/s3_gender.png
-adb shell input tap $X2 $Y; sleep 5; adb exec-out screencap -p > /tmp/s4_home_girl.png
-if adb shell pidof $PKG >/dev/null; then echo "TOUR alive"; else echo "TOUR DEAD"; fail=1; fi
+sleep 2; adb exec-out screencap -p > /tmp/s1_intro.png
+sleep 12; adb exec-out screencap -p > /tmp/s2_age.png
+adb shell input tap $X1 $Y; sleep 3; adb exec-out screencap -p > /tmp/s3_gender.png
+adb shell input tap $X2 $Y; sleep 6; adb exec-out screencap -p > /tmp/s4_home_girl.png
+if adb shell pidof $PKG >/dev/null; then echo "TOUR alive"; else echo "TOUR DEAD"; fail=1; adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal|AndroidRuntime|flutter" | head -30; fi
 
 echo "== 2. upgrade over existing child data (old schema, old bank epoch)"
 adb shell am force-stop $PKG
 adb shell pm clear $PKG >/dev/null
 python3 ci/seed.py > /tmp/seed.xml
-UID=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
+APPUID=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
 adb shell mkdir -p /data/data/$PKG/shared_prefs
 adb push /tmp/seed.xml /data/data/$PKG/shared_prefs/FlutterSharedPreferences.xml >/dev/null || { echo "SEED FAILED"; fail=1; }
-adb shell chown -R $UID:$UID /data/data/$PKG/shared_prefs
+adb shell chown -R $APPUID:$APPUID /data/data/$PKG/shared_prefs
 adb shell restorecon -R /data/data/$PKG/shared_prefs
 adb shell ls -l /data/data/$PKG/shared_prefs
 adb logcat -c
