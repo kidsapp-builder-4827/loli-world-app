@@ -3,6 +3,7 @@
 PKG=com.loliworld.loli_world
 fail=0
 crashed() { adb logcat -d | grep -E "Process: $PKG|Cmdline: $PKG" | head -3; }
+adb root >/dev/null 2>&1; adb wait-for-device; sleep 3
 adb install -r /tmp/smoke.apk || exit 1
 adb shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null
 
@@ -20,8 +21,12 @@ echo "== 2. upgrade over existing child data (old schema, old bank epoch)"
 adb shell am force-stop $PKG
 adb shell pm clear $PKG >/dev/null
 python3 ci/seed.py > /tmp/seed.xml
-adb push /tmp/seed.xml /data/local/tmp/seed.xml >/dev/null
-adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/seed.xml shared_prefs/FlutterSharedPreferences.xml'" || { echo "SEED FAILED"; fail=1; }
+UID=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
+adb shell mkdir -p /data/data/$PKG/shared_prefs
+adb push /tmp/seed.xml /data/data/$PKG/shared_prefs/FlutterSharedPreferences.xml >/dev/null || { echo "SEED FAILED"; fail=1; }
+adb shell chown -R $UID:$UID /data/data/$PKG/shared_prefs
+adb shell restorecon -R /data/data/$PKG/shared_prefs
+adb shell ls -l /data/data/$PKG/shared_prefs
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 14
@@ -41,7 +46,7 @@ if [ -n "$(crashed)" ]; then adb logcat -d | grep -E "FATAL EXCEPTION|Fatal sign
 echo "== 4. child data kept"
 adb shell am force-stop $PKG
 sleep 2
-P=$(adb shell run-as $PKG cat shared_prefs/FlutterSharedPreferences.xml)
+P=$(adb shell cat /data/data/$PKG/shared_prefs/FlutterSharedPreferences.xml)
 echo "$P" | grep -q 'cSEED' && echo "child id kept" || { echo "CHILD LOST"; fail=1; }
 echo "$P" | grep -q 'سلمى' && echo "child name kept" || { echo "NAME LOST"; fail=1; }
 pts=$(echo "$P" | grep -o 'points&quot;:[0-9]*' | head -1 | grep -o '[0-9]*$')

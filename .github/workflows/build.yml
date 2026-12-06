@@ -54,14 +54,13 @@ jobs:
         with:
           name: loli-world-apk
           path: /tmp/app/build/app/outputs/flutter-apk/app-release.apk
-      - name: Build x86_64 test APK (debuggable) for the emulator gate
+      - name: Build x86_64 test APK for the emulator gate
         working-directory: /tmp/app
         env:
           KS_PATH: /tmp/loli.jks
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/arm.apk
-          sed -i '0,/release {/s//release {\n            isDebuggable = true/' android/app/build.gradle.kts
           flutter build apk --release --target-platform android-x64
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/smoke.apk
           cp /tmp/arm.apk build/app/outputs/flutter-apk/app-release.apk
