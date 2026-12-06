@@ -113,4 +113,5 @@ jobs:
             adb logcat -d > /tmp/logcat.txt
             adb shell pidof com.loliworld.loli_world || echo APP_DEAD
             grep -n 'FATAL EXCEPTION' -A30 /tmp/logcat.txt | head -120 || true
-            grep -n 'loliworld\|AndroidRuntime\|flutter' /tmp/logcat.txt | tail -60 || true
+            grep -n ' F DEBUG\|Fatal signal\| F libc\|crash_dump' /tmp/logcat.txt | cut -c1-260 | head -70 || true
+            grep -n ' E flutter\| W flutter\|chromium\|cr_\|AndroidRuntime' /tmp/logcat.txt | cut -c1-240 | tail -30 || true
