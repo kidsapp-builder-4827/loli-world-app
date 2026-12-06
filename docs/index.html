@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل عالم لولي</title>
+<style>
+body{margin:0;font-family:system-ui,"Noto Naskh Arabic",sans-serif;background:#fff8e1;color:#4a3300;text-align:center}
+main{max-width:420px;margin:0 auto;padding:28px 18px}
+h1{font-size:28px;margin:8px 0}
+.bee{font-size:72px}
+a.btn{display:block;background:#f5a300;color:#fff;font-size:22px;font-weight:700;padding:16px;border-radius:16px;text-decoration:none;margin:22px 0 8px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:14px 0;text-align:right;line-height:1.8}
+small{color:#7a6020}
+</style></head><body><main>
+<div class="bee">🐝</div>
+<h1>عالم لولي</h1>
+<p>قصص وألعاب وألغاز عربية للأطفال من ٣ لـ ٨ سنين</p>
+<a class="btn" id="dl" href="https://github.com/kidsapp-builder-4827/loli-world-app/releases/latest/download/loli-world.apk">تحميل اللعبة (أندرويد)</a>
+<small>الإصدار: <span id="ver">...</span> • عدد مرات التحميل: <span id="cnt">...</span></small>
+<div class="card"><b>طريقة التثبيت</b><br>١. اضغط تحميل.<br>٢. افتح الملف، ولو الموبايل سأل اسمح بالتثبيت من المتصفح.<br>٣. لو عندك نسخة قديمة، التحديث بيحافظ على بيانات الطفل.</div>
+<div class="card">اللعبة مجانية. مفيش تسجيل ولا جمع بيانات عن الأطفال. هذه الصفحة بتعرض بس عدد التحميلات من GitHub.</div>
+</main>
+<script>
+fetch("https://api.github.com/repos/kidsapp-builder-4827/loli-world-app/releases?per_page=100")
+.then(r=>r.json()).then(rs=>{
+ let n=0;rs.forEach(r=>(r.assets||[]).forEach(a=>{if(a.name.endsWith(".apk"))n+=a.download_count}));
+ document.getElementById("cnt").textContent=n.toLocaleString("ar-EG");
+ if(rs[0])document.getElementById("ver").textContent=rs[0].tag_name;
+}).catch(()=>{document.getElementById("cnt").textContent="-";document.getElementById("ver").textContent="-"});
+</script></body></html>

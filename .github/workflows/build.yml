@@ -64,3 +64,16 @@ jobs:
           git add out
           git commit -m "Add built APK"
           git push
+      - name: GitHub Release
+        if: contains(github.event.head_commit.message, '[publish]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -oP "kAppVersion = '\K[^']+" /tmp/app/lib/store.dart)
+          mkdir -p /tmp/rel
+          cp /tmp/app/build/app/outputs/flutter-apk/app-release.apk /tmp/rel/loli-world.apk
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" /tmp/rel/loli-world.apk --clobber
+          else
+            gh release create "v$V" /tmp/rel/loli-world.apk --title "عالم لولي $V" --notes "عالم لولي النسخة $V" --target main
+          fi
