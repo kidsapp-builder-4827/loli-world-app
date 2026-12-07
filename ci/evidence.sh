@@ -6,6 +6,7 @@ OUT=evidence.txt
 : > $OUT
 log() { echo "$@" | tee -a $OUT; }
 adb root >/dev/null 2>&1; adb wait-for-device
+adb shell cmd statusbar collapse; adb shell input keyevent KEYCODE_HOME
 seed() {
   adb shell am force-stop $PKG
   adb shell pm clear $PKG >/dev/null
@@ -30,7 +31,7 @@ adb shell ping -c 1 -W 4 verses.quran.foundation >/dev/null 2>&1 && log "emulato
 log "== A. praise in feed-the-animal"
 seed; hook g_feed right
 adb logcat -c
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 shots ev_praise 22 0.3
 adb logcat -d | grep -E "PRAISE shown" | tee -a $OUT
 grep -q "PRAISE shown" $OUT && log "PRAISE OK" || { log "PRAISE MISSING"; fail=1; }
@@ -38,7 +39,7 @@ grep -q "PRAISE shown" $OUT && log "PRAISE OK" || { log "PRAISE MISSING"; fail=1
 log "== B. Quran recitation online, surah 112 (4 verses)"
 seed; hook quran:112:play
 adb logcat -c
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 8; shots ev_quran 16 1.5
 adb logcat -d | grep -E "RECITE" | tee -a $OUT
 n=$(adb logcat -d | grep -c "RECITE done 112:")
@@ -51,7 +52,7 @@ sleep 5
 adb shell ping -c 1 -W 3 verses.quran.foundation >/dev/null 2>&1 && log "WARNING still online" || log "emulator offline now"
 seed; hook quran:112:play
 adb logcat -c
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 10; shots ev_offline 4 2
 adb logcat -d | grep -E "RECITE" | tee -a $OUT
 grep -q "RECITE failed" $OUT && log "OFFLINE FALLBACK OK" || { log "OFFLINE FALLBACK NOT SEEN"; fail=1; }
