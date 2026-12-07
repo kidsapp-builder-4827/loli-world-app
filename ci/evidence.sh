@@ -1,0 +1,63 @@
+#!/bin/bash
+# Evidence run on the same x86_64 build: praise in feed-the-animal, Quran recitation (online), then offline fallback.
+PKG=com.loliworld.loli_world
+fail=0
+OUT=evidence.txt
+: > $OUT
+log() { echo "$@" | tee -a $OUT; }
+adb root >/dev/null 2>&1; adb wait-for-device
+seed() {
+  adb shell am force-stop $PKG
+  adb shell pm clear $PKG >/dev/null
+  python3 ci/seed.py > /tmp/seed.xml
+  U=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
+  adb shell mkdir -p /data/data/$PKG/shared_prefs /data/data/$PKG/files
+  adb push /tmp/seed.xml /data/data/$PKG/shared_prefs/FlutterSharedPreferences.xml >/dev/null || { log "SEED FAILED"; fail=1; }
+  adb shell chown -R $U:$U /data/data/$PKG/shared_prefs /data/data/$PKG/files
+  adb shell restorecon -R /data/data/$PKG/shared_prefs
+}
+hook() { # $1 = tour_game value, $2 = optional tour_act
+  adb shell "echo $1 > /data/data/$PKG/files/tour_game"
+  [ -n "$2" ] && adb shell "echo $2 > /data/data/$PKG/files/tour_act"
+  adb shell chown -R $U:$U /data/data/$PKG/files
+}
+shots() { # $1 prefix, $2 count, $3 pause
+  for i in $(seq 1 $2); do adb exec-out screencap -p > /tmp/$1_$i.png; sleep $3; done
+}
+log "== network check (live)"
+adb shell ping -c 1 -W 4 verses.quran.foundation >/dev/null 2>&1 && log "emulator reaches verses.quran.foundation" || log "ping failed (may be blocked), will rely on app log"
+
+log "== A. praise in feed-the-animal"
+seed; hook g_feed right
+adb logcat -c
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 12; shots ev_praise 14 1
+adb logcat -d | grep -E "PRAISE shown" | tee -a $OUT
+grep -q "PRAISE shown" $OUT && log "PRAISE OK" || { log "PRAISE MISSING"; fail=1; }
+
+log "== B. Quran recitation online, surah 112 (4 verses)"
+seed; hook quran:112:play
+adb logcat -c
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 8; shots ev_quran 16 1.5
+adb logcat -d | grep -E "RECITE" | tee -a $OUT
+n=$(adb logcat -d | grep -c "RECITE done 112:")
+[ "$n" -ge 1 ] && log "RECITE ONLINE OK: $n verses finished" || { log "RECITE ONLINE: no verse finished"; fail=1; }
+
+log "== C. offline fallback"
+adb shell cmd connectivity airplane-mode enable 2>/dev/null
+adb shell svc wifi disable; adb shell svc data disable
+sleep 5
+adb shell ping -c 1 -W 3 verses.quran.foundation >/dev/null 2>&1 && log "WARNING still online" || log "emulator offline now"
+seed; hook quran:112:play
+adb logcat -c
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 10; shots ev_offline 4 2
+adb logcat -d | grep -E "RECITE" | tee -a $OUT
+grep -q "RECITE failed" $OUT && log "OFFLINE FALLBACK OK" || { log "OFFLINE FALLBACK NOT SEEN"; fail=1; }
+adb shell cmd connectivity airplane-mode disable 2>/dev/null
+adb shell svc wifi enable; adb shell svc data enable
+if adb shell pidof $PKG >/dev/null; then log "app alive"; else log "APP DEAD"; fail=1; fi
+cp /tmp/ev_*.png . 2>/dev/null
+[ $fail -eq 0 ] && log "EVIDENCE PASSED" || log "EVIDENCE FAILED"
+exit $fail
