@@ -60,6 +60,19 @@ adb shell cmd connectivity airplane-mode disable 2>/dev/null
 adb shell svc wifi enable; adb shell svc data enable
 if adb shell pidof $PKG >/dev/null; then log "app alive"; else log "APP DEAD"; fail=1; fi
 
+log "== E. surah order screens"
+adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi enable; adb shell svc data enable; sleep 3
+for mode in quranlist quranparent; do
+  seed; hook $mode
+  adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 9
+  adb exec-out screencap -p > /tmp/ev_${mode}_1.png
+  adb shell input swipe 500 1600 500 500 400; sleep 1
+  adb exec-out screencap -p > /tmp/ev_${mode}_2.png
+  adb shell input swipe 500 1600 500 400 400; sleep 1
+  adb exec-out screencap -p > /tmp/ev_${mode}_3.png
+done
+
 log "== D. launcher icon (best effort)"
 adb shell input keyevent KEYCODE_HOME; sleep 3
 WH=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${WH%x*}; H=${WH#*x}
