@@ -28,11 +28,12 @@ sleep 2; adb exec-out screencap -p > /tmp/s1_intro.png
 sleep 12; adb exec-out screencap -p > /tmp/s2_age.png
 adb shell input tap $X1 $Y; sleep 3; adb exec-out screencap -p > /tmp/s3_gender.png
 adb shell input tap $X2 $Y; sleep 6; adb exec-out screencap -p > /tmp/s4_home_girl.png
+adb shell input swipe $((W*11/100)) $((H*12/100)) $((W*11/100)) $((H*12/100)) 1500; sleep 3; adb exec-out screencap -p > /tmp/s5_pin.png
 if adb shell pidof $PKG >/dev/null; then echo "TOUR alive"; else echo "TOUR DEAD"; fail=1; adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal|AndroidRuntime|flutter" | head -30; fi
 
 echo "== 1c. game screens tour (new batch)"
 APPUID1=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
-for g in g_shapes g_pattern g_maze g_feed g_size; do
+for g in g_shapes g_pattern g_maze g_feed g_size g_pop g_count g_mem; do
   adb shell am force-stop $PKG
   adb shell mkdir -p /data/data/$PKG/files
   adb shell "echo $g > /data/data/$PKG/files/tour_game"
@@ -79,7 +80,7 @@ echo "$P" | grep -q 'سلمى' && echo "child name kept" || { echo "NAME LOST"; 
 pts=$(echo "$P" | grep -o 'points&quot;:[0-9]*' | head -1 | grep -o '[0-9]*$')
 echo "points now: $pts (seed 321)"
 [ -n "$pts" ] && [ "$pts" -ge 321 ] || { echo "POINTS LOST"; fail=1; }
-cp /tmp/s1_intro.png /tmp/s2_age.png /tmp/s3_gender.png /tmp/s4_home_girl.png /tmp/upgrade.png /tmp/after.png /tmp/monkey.txt . 2>/dev/null
+cp /tmp/s1_intro.png /tmp/s2_age.png /tmp/s3_gender.png /tmp/s4_home_girl.png /tmp/s5_pin.png /tmp/upgrade.png /tmp/after.png /tmp/monkey.txt . 2>/dev/null
 cp /tmp/game_*.png . 2>/dev/null
 if [ $fail -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit $fail
