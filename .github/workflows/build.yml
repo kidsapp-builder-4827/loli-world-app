@@ -61,6 +61,8 @@ jobs:
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/arm.apk
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk /tmp/arm64.apk
           flutter build apk --release --target-platform android-x64
           cp build/app/outputs/flutter-apk/app-release.apk /tmp/smoke.apk
           cp /tmp/arm.apk build/app/outputs/flutter-apk/app-release.apk
@@ -113,8 +115,9 @@ jobs:
           V=$(grep -oP "kAppVersion = '\K[^']+" /tmp/app/lib/store.dart)
           mkdir -p /tmp/rel
           cp /tmp/app/build/app/outputs/flutter-apk/app-release.apk /tmp/rel/loli-world.apk
+          cp /tmp/arm64.apk /tmp/rel/loli-world-arm64.apk
           if gh release view "v$V" >/dev/null 2>&1; then
-            gh release upload "v$V" /tmp/rel/loli-world.apk --clobber
+            gh release upload "v$V" /tmp/rel/loli-world.apk /tmp/rel/loli-world-arm64.apk --clobber
           else
-            gh release create "v$V" /tmp/rel/loli-world.apk --title "عالم لولي $V" --notes "عالم لولي النسخة $V" --target main
+            gh release create "v$V" /tmp/rel/loli-world.apk /tmp/rel/loli-world-arm64.apk --title "عالم لولي $V" --notes "عالم لولي النسخة $V" --target main
           fi
