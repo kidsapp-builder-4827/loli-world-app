@@ -74,6 +74,19 @@ for mode in quranlist quranparent; do
   adb exec-out screencap -p > /tmp/ev_${mode}_3.png
 done
 
+log "== F. quiz reads answer options (Leda clips)"
+adb shell cmd connectivity airplane-mode disable 2>/dev/null; adb shell svc wifi enable; adb shell svc data enable
+for g in g_math g_sci; do
+  seed; hook $g
+  adb logcat -c
+  adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 9; adb exec-out screencap -p > /tmp/ev_opt_${g}_1.png
+  sleep 8; adb exec-out screencap -p > /tmp/ev_opt_${g}_2.png
+  adb logcat -d | grep -E "OPTCLIP" | tee -a $OUT
+done
+np=$(grep -c "OPTCLIP play" $OUT); nm=$(grep -c "OPTCLIP missing" $OUT)
+[ "$np" -ge 3 ] && log "OPTION CLIPS PLAYED: $np options, $nm missing" || { log "OPTION CLIPS NOT SEEN ($np)"; fail=1; }
+
 log "== D. launcher icon (best effort)"
 adb shell input keyevent KEYCODE_HOME; sleep 3
 WH=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${WH%x*}; H=${WH#*x}
