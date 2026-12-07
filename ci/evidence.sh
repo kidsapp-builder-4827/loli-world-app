@@ -67,9 +67,10 @@ for mode in quranlist quranparent; do
   adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 9
   adb exec-out screencap -p > /tmp/ev_${mode}_1.png
-  adb shell input swipe 500 1600 500 500 400; sleep 1
+  WH=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${WH%x*}; H=${WH#*x}
+  adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H*3/10)) 300; sleep 1
   adb exec-out screencap -p > /tmp/ev_${mode}_2.png
-  adb shell input swipe 500 1600 500 400 400; sleep 1
+  for k in $(seq 1 14); do adb shell input swipe $((W/2)) $((H*8/10)) $((W/2)) $((H*2/10)) 150; done; sleep 1
   adb exec-out screencap -p > /tmp/ev_${mode}_3.png
 done
 
