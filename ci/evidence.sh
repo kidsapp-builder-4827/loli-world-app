@@ -31,7 +31,7 @@ log "== A. praise in feed-the-animal"
 seed; hook g_feed right
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 12; shots ev_praise 14 1
+shots ev_praise 22 0.3
 adb logcat -d | grep -E "PRAISE shown" | tee -a $OUT
 grep -q "PRAISE shown" $OUT && log "PRAISE OK" || { log "PRAISE MISSING"; fail=1; }
 
