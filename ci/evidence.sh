@@ -58,6 +58,15 @@ grep -q "RECITE failed" $OUT && log "OFFLINE FALLBACK OK" || { log "OFFLINE FALL
 adb shell cmd connectivity airplane-mode disable 2>/dev/null
 adb shell svc wifi enable; adb shell svc data enable
 if adb shell pidof $PKG >/dev/null; then log "app alive"; else log "APP DEAD"; fail=1; fi
+
+log "== D. launcher icon (best effort)"
+adb shell input keyevent KEYCODE_HOME; sleep 3
+WH=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${WH%x*}; H=${WH#*x}
+adb shell input swipe $((W/2)) $((H*9/10)) $((W/2)) $((H/5)) 300; sleep 3
+adb exec-out screencap -p > /tmp/ev_icon_1.png
+adb shell input swipe $((W/2)) $((H*7/10)) $((W/2)) $((H/3)) 300; sleep 2
+adb exec-out screencap -p > /tmp/ev_icon_2.png
+adb shell input keyevent KEYCODE_HOME
 cp /tmp/ev_*.png . 2>/dev/null
 [ $fail -eq 0 ] && log "EVIDENCE PASSED" || log "EVIDENCE FAILED"
 exit $fail
