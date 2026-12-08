@@ -87,7 +87,7 @@ done
 np=$(grep -c "OPTCLIP play" $OUT); nm=$(grep -c "OPTCLIP missing" $OUT)
 [ "$np" -ge 3 ] && log "OPTION CLIPS PLAYED: $np options, $nm missing" || { log "OPTION CLIPS NOT SEEN ($np)"; fail=1; }
 
-log "== G. finger colouring (demo-driven taps through the same fill code, then restore after restart)"
+log "== G. finger colouring (demo-driven brush strokes through the same stroke code, then restore after restart)"
 seed; hook colorbook
 adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 9; adb exec-out screencap -p > /tmp/ev_color_gallery.png
@@ -98,14 +98,14 @@ for pg in apple star bee_heart; do
   adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 8; adb exec-out screencap -p > /tmp/ev_color_${pg}_a.png
   sleep 7; adb exec-out screencap -p > /tmp/ev_color_${pg}_b.png
-  adb logcat -d | grep -E "COLORFILL" | tee -a $OUT
+  adb logcat -d | grep -E "COLORSTROKE|COLORUNDO" | tee -a $OUT
 done
 sleep 2
 adb shell am force-stop $PKG
 hook colorpage:apple
 adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 9; adb exec-out screencap -p > /tmp/ev_color_apple_restored.png
-nf=$(grep -c "COLORFILL" $OUT); [ "$nf" -ge 6 ] && log "COLOR FILLS OK: $nf" || { log "COLOR FILLS MISSING ($nf)"; fail=1; }
+nf=$(grep -c "COLORSTROKE" $OUT); [ "$nf" -ge 8 ] && log "COLOR STROKES OK: $nf" || { log "COLOR STROKES MISSING ($nf)"; fail=1; }
 log "colour files saved: $(adb shell ls /data/data/$PKG/app_flutter/color_progress 2>/dev/null | tr '\n' ' ')"
 
 log "== D. launcher icon (best effort)"
