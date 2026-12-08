@@ -106,7 +106,7 @@ hook colorpage:apple
 adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 9; adb exec-out screencap -p > /tmp/ev_color_apple_restored.png
 
-for n in 5 25 45; do
+for n in 0 1 2; do
   adb shell am force-stop $PKG
   hook riddledemo:$n
   adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
