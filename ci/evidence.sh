@@ -130,6 +130,18 @@ sleep 9; adb exec-out screencap -p > /tmp/ev_bed_1.png
 sleep 14; adb exec-out screencap -p > /tmp/ev_bed_2.png
 sleep 45; adb exec-out screencap -p > /tmp/ev_bed_3.png
 adb logcat -d | grep -E "STORYAUTO" | tee -a $OUT
+
+# in-app update button (parent panel card): current build -> "latest", forced old build -> download + installer
+for mode in updatedemo updatedemo:force; do
+  adb shell am force-stop $PKG; seed; hook $mode
+  adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  n=$(echo $mode | tr ':' '_')
+  sleep 14; adb exec-out screencap -p > /tmp/ev_${n}_1.png
+  sleep 25; adb exec-out screencap -p > /tmp/ev_${n}_2.png
+  sleep 30; adb exec-out screencap -p > /tmp/ev_${n}_3.png
+  adb shell dumpsys window | grep -E "mCurrentFocus" | tee -a $OUT
+done
+adb shell am force-stop $PKG; adb shell input keyevent KEYCODE_HOME
 nf=$(grep -c "COLORSTROKE" $OUT); [ "$nf" -ge 8 ] && log "COLOR STROKES OK: $nf" || { log "COLOR STROKES MISSING ($nf)"; fail=1; }
 log "colour files saved: $(adb shell ls /data/data/$PKG/app_flutter/color_progress 2>/dev/null | tr '\n' ' ')"
 
