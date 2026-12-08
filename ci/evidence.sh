@@ -105,6 +105,13 @@ adb shell am force-stop $PKG
 hook colorpage:apple
 adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 9; adb exec-out screencap -p > /tmp/ev_color_apple_restored.png
+
+for n in 5 25 45; do
+  adb shell am force-stop $PKG
+  hook riddledemo:$n
+  adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 9; adb exec-out screencap -p > /tmp/ev_riddle_$n.png
+done
 nf=$(grep -c "COLORSTROKE" $OUT); [ "$nf" -ge 8 ] && log "COLOR STROKES OK: $nf" || { log "COLOR STROKES MISSING ($nf)"; fail=1; }
 log "colour files saved: $(adb shell ls /data/data/$PKG/app_flutter/color_progress 2>/dev/null | tr '\n' ' ')"
 
