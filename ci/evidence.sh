@@ -112,6 +112,24 @@ for n in 0 1 2; do
   adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 9; adb exec-out screencap -p > /tmp/ev_riddle_$n.png
 done
+
+# idle re-read: open a quiz, answer nothing, count the repeats
+adb shell am force-stop $PKG
+hook g_sci
+adb logcat -c
+adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 10; adb exec-out screencap -p > /tmp/ev_idle_quiz.png
+sleep 55
+adb logcat -d | grep -E "IDLEREPEAT|OPTCLIP question" | tee -a $OUT
+# bedtime story: narrated once, no tapping
+adb shell am force-stop $PKG
+hook bedstory:c1
+adb logcat -c
+adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 9; adb exec-out screencap -p > /tmp/ev_bed_1.png
+sleep 14; adb exec-out screencap -p > /tmp/ev_bed_2.png
+sleep 45; adb exec-out screencap -p > /tmp/ev_bed_3.png
+adb logcat -d | grep -E "STORYAUTO" | tee -a $OUT
 nf=$(grep -c "COLORSTROKE" $OUT); [ "$nf" -ge 8 ] && log "COLOR STROKES OK: $nf" || { log "COLOR STROKES MISSING ($nf)"; fail=1; }
 log "colour files saved: $(adb shell ls /data/data/$PKG/app_flutter/color_progress 2>/dev/null | tr '\n' ' ')"
 
