@@ -151,10 +151,10 @@ adb logcat -c
 adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 8; adb exec-out screencap -p > /tmp/ev_snake_1.png
 sleep 15; adb exec-out screencap -p > /tmp/ev_snake_2.png
-sleep 25; adb exec-out screencap -p > /tmp/ev_snake_3.png
+sleep 40; adb exec-out screencap -p > /tmp/ev_snake_3.png
 adb logcat -d | grep -E "SNAKE" | tee -a $OUT
 ne=$(grep -c "SNAKE eat" $OUT)
-[ "$ne" -ge 1 ] && log "SNAKE OK: $ne eats" || { log "SNAKE: no eats"; fail=1; }
+grep -q "SNAKE done" $OUT && log "SNAKE OK: full game done ($ne eats)" || { log "SNAKE: no full game ($ne eats)"; fail=1; }
 
 log "== D. launcher icon (best effort)"
 adb shell input keyevent KEYCODE_HOME; sleep 3
