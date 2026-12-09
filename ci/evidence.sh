@@ -145,6 +145,17 @@ adb shell am force-stop $PKG; adb shell input keyevent KEYCODE_HOME
 nf=$(grep -c "COLORSTROKE" $OUT); [ "$nf" -ge 8 ] && log "COLOR STROKES OK: $nf" || { log "COLOR STROKES MISSING ($nf)"; fail=1; }
 log "colour files saved: $(adb shell ls /data/data/$PKG/app_flutter/color_progress 2>/dev/null | tr '\n' ' ')"
 
+log "== H. snake game (autopilot steers through the same step code as swipes)"
+seed; hook g_snake auto
+adb logcat -c
+adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 8; adb exec-out screencap -p > /tmp/ev_snake_1.png
+sleep 15; adb exec-out screencap -p > /tmp/ev_snake_2.png
+sleep 25; adb exec-out screencap -p > /tmp/ev_snake_3.png
+adb logcat -d | grep -E "SNAKE" | tee -a $OUT
+ne=$(grep -c "SNAKE eat" $OUT)
+[ "$ne" -ge 1 ] && log "SNAKE OK: $ne eats" || { log "SNAKE: no eats"; fail=1; }
+
 log "== D. launcher icon (best effort)"
 adb shell input keyevent KEYCODE_HOME; sleep 3
 WH=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${WH%x*}; H=${WH#*x}
