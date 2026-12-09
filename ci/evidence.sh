@@ -152,9 +152,11 @@ adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.cat
 sleep 8; adb exec-out screencap -p > /tmp/ev_snake_1.png
 sleep 15; adb exec-out screencap -p > /tmp/ev_snake_2.png
 sleep 40; adb exec-out screencap -p > /tmp/ev_snake_3.png
-adb logcat -d | grep -E "SNAKE" | tee -a $OUT
+adb logcat -d | grep -E "SNAKE|CLIP" | tee -a $OUT
 ne=$(grep -c "SNAKE eat" $OUT)
 grep -q "SNAKE done" $OUT && log "SNAKE OK: full game done ($ne eats)" || { log "SNAKE: no full game ($ne eats)"; fail=1; }
+grep -q "CLIP play v_de083fe5a5" $OUT && log "SNAKE CLIP intro played (Leda)" || { log "SNAKE CLIP intro NOT played"; fail=1; }
+grep -qE "CLIP play v_(7f06cad6b7|87a158ecc3)" $OUT && log "SNAKE CLIP target played (Leda)" || { log "SNAKE CLIP target NOT played"; fail=1; }
 
 log "== D. launcher icon (best effort)"
 adb shell input keyevent KEYCODE_HOME; sleep 3
