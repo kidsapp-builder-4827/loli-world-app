@@ -158,6 +158,13 @@ grep -q "SNAKE done" $OUT && log "SNAKE OK: full game done ($ne eats)" || { log 
 grep -q "CLIP play v_de083fe5a5" $OUT && log "SNAKE CLIP intro played (Leda)" || { log "SNAKE CLIP intro NOT played"; fail=1; }
 grep -qE "CLIP play v_(7f06cad6b7|87a158ecc3)" $OUT && log "SNAKE CLIP target played (Leda)" || { log "SNAKE CLIP target NOT played"; fail=1; }
 
+log "== I. launch update prompt (forced old build -> new-version dialog)"
+adb shell am force-stop $PKG; seed; hook updateprompt
+adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 12; adb exec-out screencap -p > /tmp/ev_updateprompt.png
+adb shell dumpsys window | grep -E "mCurrentFocus" | tee -a $OUT
+adb shell am force-stop $PKG
+
 log "== D. launcher icon (best effort)"
 adb shell input keyevent KEYCODE_HOME; sleep 3
 WH=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${WH%x*}; H=${WH#*x}
