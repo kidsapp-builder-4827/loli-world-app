@@ -91,7 +91,7 @@ log "== G. finger colouring (demo-driven brush strokes through the same stroke c
 seed; hook colorbook
 adb shell cmd statusbar collapse; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 9; adb exec-out screencap -p > /tmp/ev_color_gallery.png
-for pg in apple star bee_heart; do
+for pg in apple star bee_heart penguin; do
   adb shell am force-stop $PKG
   hook colordemo:$pg
   adb logcat -c
@@ -100,6 +100,7 @@ for pg in apple star bee_heart; do
   sleep 7; adb exec-out screencap -p > /tmp/ev_color_${pg}_b.png
   adb logcat -d | grep -E "COLORSTROKE|COLORUNDO" | tee -a $OUT
 done
+grep -Eq "COLORSTROKE penguin color=12 .*painted_px=[1-9][0-9]*" "$OUT" && log "COLOR BLACK OK: painted a new board" || { log "COLOR BLACK NOT SEEN"; fail=1; }
 sleep 2
 adb shell am force-stop $PKG
 hook colorpage:apple
